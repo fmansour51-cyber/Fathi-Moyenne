@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>حاسبة المعدل - المقاييس جاهزة</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:#f6f7fb;margin:0;padding:18px}
+    .card{max-width:1050px;margin:0 auto;background:#fff;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.08);padding:16px}
+    h1{margin:0 0 8px;font-size:22px}
+    .sub{color:#6b7280;font-size:13px;margin-bottom:12px}
+    table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #eee;border-radius:14px;overflow:hidden}
+    th,td{padding:10px;border-bottom:1px solid #eee;text-align:center;font-size:14px}
+    th{background:#f3f4f6;font-weight:700}
+    tr:last-child td{border-bottom:0}
+    input{width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;font-size:14px}
+    .nowrap{white-space:nowrap}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+    .pill{background:#f3f4f6;padding:10px 12px;border-radius:14px;flex:1 1 240px}
+    .pill b{font-size:18px}
+    .small{font-size:12px;color:#6b7280}
+    button{border:0;border-radius:12px;padding:10px 14px;font-size:14px;cursor:pointer}
+    .btn{background:#0ea5a4;color:#fff}
+    .btn2{background:#111827;color:#fff}
+    .btn3{background:#ef4444;color:#fff}
+    .switch{display:flex;gap:8px;align-items:center;justify-content:center}
+    .switch input{width:auto}
+    .note{margin-top:10px;color:#6b7280;font-size:12px;line-height:1.5}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>حاسبة المعدل (كور × 0.67) + (TD × 0.33)</h1>
+    <div class="sub">المقاييس والمعاملات راهي جاهزة — غير دخّل النقاط واضغط “احسب”.</div>
+
+    <div class="row">
+      <div class="pill">
+        <div class="small">وزن الكور</div>
+        <input id="wExam" type="number" step="0.01" value="0.67">
+      </div>
+      <div class="pill">
+        <div class="small">وزن الـ TD</div>
+        <input id="wTd" type="number" step="0.01" value="0.33">
+      </div>
+      <div class="pill">
+        <div class="small">طريقة القسمة</div>
+        <div class="switch" style="margin-top:6px;">
+          <input id="forceDivide" type="checkbox">
+          <label for="forceDivide" class="nowrap">اقسم على رقم ثابت (مثلاً 16)</label>
+        </div>
+        <input id="fixedDen" type="number" step="1" min="1" value="16" style="margin-top:8px;">
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:12px;">
+      <button class="btn2" id="calc">احسب</button>
+      <button class="btn3" id="clear">مسح النقاط</button>
+    </div>
+
+    <table id="tbl" style="margin-top:12px;">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>المقياس</th>
+          <th>المعامل</th>
+          <th>الكور</th>
+          <th>TD</th>
+          <th class="nowrap">بدون كور؟ (TD فقط)</th>
+          <th>معدل المقياس</th>
+          <th>(معدل × معامل)</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div class="row" style="margin-top:12px;">
+      <div class="pill">
+        <div class="small">المجموع بعد المعاملات</div>
+        <b id="sumWeighted">—</b>
+      </div>
+      <div class="pill">
+        <div class="small">المقام (مجموع المعاملات أو الرقم الثابت)</div>
+        <b id="denom">—</b>
+      </div>
+      <div class="pill">
+        <div class="small">المعدل العام</div>
+        <b id="avg">—</b>
+      </div>
+    </div>
+
+    <div class="note">
+      • إذا المقياس ما عندوش كور: فعل “بدون كور؟” ودخّل غير TD. <br>
+      • إذا تحب تقسم دايمًا على 16 (ولا رقم آخر): فعّل “اقسم على رقم ثابت” وحط الرقم. <br>
+      • تقدر تبدّل الأوزان إذا جامعتكم ماشي 0.67/0.33.
+    </div>
+  </div>
+
+<script>
+  // ✅ المقاييس تاعكم (تقدر تبدّل الأسماء/المعاملات هنا إذا حبيت)
+  const subjects = [
+    { name: "منهجية البحث العلمي 3", coef: 3, noExam: false },
+    { name: "أمن المعلومات", coef: 2, noExam: false },
+    { name: "تطبيقات الأنترنت 3", coef: 2, noExam: false },
+    { name: "اليقظة الاستراتيجية", coef: 2, noExam: false },
+    { name: "الخدمات والمنتوجات الرقمية", coef: 2, noExam: false },
+    { name: "المقاولاتية", coef: 1, noExam: false },         // عندكم كور فقط غالباً
+    { name: "اقتصاد المعلومات", coef: 1, noExam: false },     // عندكم كور فقط غالباً
+
+    // ✅ TD فقط (بدون كور) حسب كلامك
+    { name: "النظم الخبيرة والذكاء الاصطناعي", coef: 1, noExam: true },
+    { name: "أدوات وتقنيات البحث", coef: 1, noExam: true },
+    { name: "الإنجليزية", coef: 1, noExam: true },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+
+  function round2(x){
+    if (Number.isNaN(x) || x === null || x === undefined) return "—";
+    return (Math.round(x * 100) / 100).toFixed(2);
+  }
+
+  function render(){
+    const tb = $("tbl").querySelector("tbody");
+    tb.innerHTML = "";
+
+    subjects.forEach((s, i) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${i+1}</td>
+        <td class="nowrap">${s.name}</td>
+        <td>${s.coef}</td>
+        <td><input type="number" step="0.01" min="0" max="20" id="exam_${i}" placeholder="مثال 13" ${s.noExam ? "disabled" : ""}></td>
+        <td><input type="number" step="0.01" min="0" max="20" id="td_${i}" placeholder="مثال 15.5"></td>
+        <td>
+          <div class="switch">
+            <input type="checkbox" id="noExam_${i}" ${s.noExam ? "checked" : ""}>
+          </div>
+        </td>
+        <td><b id="avg_${i}">—</b></td>
+        <td><b id="w_${i}">—</b></td>
+      `;
+      tb.appendChild(tr);
+
+      // ربط checkbox بتفعيل/تعطيل خانة الكور
+      const cb = $("noExam_" + i);
+      cb.addEventListener("change", () => {
+        const ex = $("exam_" + i);
+        ex.disabled = cb.checked;
+        if (cb.checked) ex.value = ""; // امسح قيمة الكور إذا تحوّل لـ TD فقط
+        computeRow(i);
+        computeAll();
+      });
+
+      // إعادة الحساب عند أي تغيير
+      ["exam_"+i, "td_"+i].forEach(id => {
+        const el = $(id);
+        el.addEventListener("input", () => {
+          computeRow(i);
+          computeAll();
+        });
+      });
+
+      // عطّل/فعّل حسب الإعداد الافتراضي
+      $("exam_" + i).disabled = $("noExam_" + i).checked;
+    });
+  }
+
+  function computeRow(i){
+    const wE = parseFloat($("wExam").value || "0.67");
+    const wT = parseFloat($("wTd").value || "0.33");
+
+    const noExam = $("noExam_" + i).checked;
+    const coef = subjects[i].coef;
+
+    const tdVal = parseFloat($("td_" + i).value);
+    const examVal = parseFloat($("exam_" + i).value);
+
+    let avg = NaN;
+
+    if (noExam){
+      avg = tdVal;
+    } else {
+      if (!Number.isFinite(examVal) || !Number.isFinite(tdVal)) avg = NaN;
+      else avg = (examVal * wE) + (tdVal * wT);
+    }
+
+    const weighted = Number.isFinite(avg) ? (avg * coef) : NaN;
+
+    $("avg_" + i).textContent = round2(avg);
+    $("w_" + i).textContent = round2(weighted);
+
+    return { avg, weighted, coef };
+  }
+
+  function computeAll(){
+    let sumWeighted = 0;
+    let sumCoef = 0;
+
+    subjects.forEach((_, i) => {
+      const r = computeRow(i);
+      if (Number.isFinite(r.weighted)) sumWeighted += r.weighted;
+      sumCoef += r.coef;
+    });
+
+    const force = $("forceDivide").checked;
+    const fixedDen = parseFloat($("fixedDen").value || "16");
+    const denom = force ? fixedDen : sumCoef;
+
+    const avg = denom > 0 ? (sumWeighted / denom) : NaN;
+
+    $("sumWeighted").textContent = round2(sumWeighted);
+    $("denom").textContent = round2(denom);
+    $("avg").textContent = round2(avg);
+  }
+
+  $("calc").addEventListener("click", computeAll);
+
+  $("clear").addEventListener("click", () => {
+    subjects.forEach((_, i) => {
+      $("exam_" + i).value = "";
+      $("td_" + i).value = "";
+      // رجّع checkbox للحالة الافتراضية
+      $("noExam_" + i).checked = subjects[i].noExam;
+      $("exam_" + i).disabled = $("noExam_" + i).checked;
+      $("avg_" + i).textContent = "—";
+      $("w_" + i).textContent = "—";
+    });
+    $("sumWeighted").textContent = "—";
+    $("denom").textContent = "—";
+    $("avg").textContent = "—";
+  });
+
+  ["wExam","wTd","forceDivide","fixedDen"].forEach(id => {
+    $(id).addEventListener("input", computeAll);
+    $(id).addEventListener("change", computeAll);
+  });
+
+  render();
+  computeAll();
+</script>
+</body>
+</html>
